@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UniRadar | Premium College Comparison & ROI Analytics</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+  <!-- FontAwesome for Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Custom Styling -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Background Glows -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <header class="app-header">
+    <div class="logo">
+      <i class="fa-solid fa-chart-pie logo-icon"></i>
+      <span>Uni<span class="gradient-text">Radar</span></span>
+    </div>
+    <div class="header-tagline">Advanced Statistical Comparison & ROI Evaluation</div>
+    <div class="header-actions">
+      <button class="btn btn-outline" id="loginBtn">
+        <i class="fa-solid fa-user-lock"></i> Admin Login
+      </button>
+      <div id="adminStatus" class="admin-status-container" style="display: none;">
+        <span class="admin-badge"><i class="fa-solid fa-shield-halved"></i> Admin Mode</span>
+        <button class="btn btn-outline btn-sm" id="logoutBtn" title="Log Out">Log Out</button>
+      </div>
+      <button class="btn btn-primary btn-add-toggle" id="openAddModalBtn" style="display: none;">
+        <i class="fa-solid fa-plus"></i> Add New College
+      </button>
+    </div>
+  </header>
+
+  <main class="app-container">
+    <!-- Sidebar: Controls & College List -->
+    <aside class="sidebar card">
+      <div class="sidebar-section">
+        <h2><i class="fa-solid fa-graduation-cap"></i> Select Colleges</h2>
+        <p class="section-help">Choose up to 5 colleges to compare on the radar chart simultaneously.</p>
+        <div class="college-checkbox-list" id="collegeCheckboxList">
+          <!-- Populated by JavaScript -->
+          <div class="loading-spinner">
+            <i class="fa-solid fa-circle-notch fa-spin"></i> Loading database...
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-section border-top">
+        <h2><i class="fa-solid fa-sliders"></i> Presets</h2>
+        <div class="presets-grid">
+          <button class="btn btn-outline btn-preset" data-preset="all">Select All</button>
+          <button class="btn btn-outline btn-preset" data-preset="none">Clear All</button>
+          <button class="btn btn-outline btn-preset" data-preset="top3">Compare Top 3</button>
+          <button class="btn btn-outline btn-preset" data-preset="affordable">Affordable Tier</button>
+        </div>
+      </div>
+
+      <div class="sidebar-section border-top">
+        <h2><i class="fa-solid fa-calculator"></i> ROI Calculator</h2>
+        <div class="roi-calc-form">
+          <div class="form-group">
+            <label for="maxFees">Maximum Budget (Annual Fees)</label>
+            <div class="input-wrapper">
+              <span class="input-addon">₹</span>
+              <input type="number" id="maxFees" placeholder="e.g. 150000" min="0">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="minPlacement">Min Placement Success (%)</label>
+            <input type="range" id="minPlacement" min="50" max="100" value="80">
+            <span class="range-value" id="minPlacementVal">80%</span>
+          </div>
+          <button class="btn btn-secondary w-full" id="btnFilterRoi">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Find Best Match
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Content Area -->
+    <div class="main-content">
+      <!-- Navigation Tabs -->
+      <div class="tabs-nav">
+        <button class="tab-btn active" data-tab="compareTabContent">
+          <i class="fa-solid fa-chart-line"></i> Analytics & Comparison
+        </button>
+        <button class="tab-btn" data-tab="aiFinderTabContent">
+          <i class="fa-solid fa-robot"></i> AI Smart College Finder
+        </button>
+      </div>
+
+      <div id="compareTabContent" class="tab-content active">
+        <!-- Top Row: Radar Chart & Metrics Highlights -->
+        <section class="dashboard-grid-top">
+          <!-- Radar Chart Card -->
+          <div class="card chart-card">
+            <div class="card-header">
+              <h2><i class="fa-solid fa-spider"></i> Statistical Overview</h2>
+              <div class="chart-legend-custom" id="customLegend"></div>
+            </div>
+            <div class="chart-container">
+              <canvas id="radarChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Metric Highlight Cards -->
+          <div class="highlights-container">
+            <div class="card highlight-card primary">
+              <div class="highlight-icon"><i class="fa-solid fa-coins"></i></div>
+              <div class="highlight-info">
+                <h3>Highest ROI Value</h3>
+                <p class="highlight-val" id="hlBestRoi">-</p>
+                <p class="highlight-desc" id="hlBestRoiDetail">Based on salary-to-fees ratio</p>
+              </div>
+            </div>
+
+            <div class="card highlight-card success">
+              <div class="highlight-icon"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+              <div class="highlight-info">
+                <h3>Lowest Annual Fees</h3>
+                <p class="highlight-val" id="hlBestFees">-</p>
+                <p class="highlight-desc" id="hlBestFeesDetail">Most affordable option selected</p>
+              </div>
+            </div>
+
+            <div class="card highlight-card info">
+              <div class="highlight-icon"><i class="fa-solid fa-briefcase"></i></div>
+              <div class="highlight-info">
+                <h3>Top Placement Rate</h3>
+                <p class="highlight-val" id="hlBestPlacement">-</p>
+                <p class="highlight-desc" id="hlBestPlacementDetail">Highest employment percentage</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Middle Row: Comparison Table -->
+        <section class="card table-card">
+          <div class="card-header">
+            <h2><i class="fa-solid fa-table-list"></i> Side-by-Side Statistics</h2>
+            <div class="header-table-controls">
+              <div class="segmented-control">
+                <button class="segment-btn active" id="btnModeOnline">Online Specs</button>
+                <button class="segment-btn" id="btnModeVsOffline"><i class="fa-solid fa-repeat"></i> Compare with Offline Campus</button>
+              </div>
+              <div class="badge" id="compareCount">Comparing 0 Colleges</div>
+            </div>
+          </div>
+        <div class="table-responsive">
+          <table class="compare-table" id="compareTable">
+            <thead>
+              <!-- Dynamic Headers -->
+            </thead>
+            <tbody>
+              <!-- Dynamic Rows -->
+            </tbody>
+          </table>
+          <div class="empty-state" id="tableEmptyState">
+            <i class="fa-solid fa-graduation-cap"></i>
+            <p>Select at least one college from the sidebar to view comparison statistics.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Row: Education & Metrics Explainer -->
+      <section class="dashboard-grid-bottom">
+        <div class="card info-card">
+          <h3><i class="fa-solid fa-circle-info"></i> How to Read the Radar Chart</h3>
+          <p>A radar chart plots multivariate data on axes starting from the same central point. In this chart, each college represents a colored shape:
+          <ul>
+            <li><strong>ROI (Return on Investment):</strong> Higher means a better ratio between starting salary and tuition fees.</li>
+            <li><strong>Academics:</strong> Score from 1-10 reflecting teaching quality, brand prestige, and educational resources.</li>
+            <li><strong>Affordability:</strong> Higher means lower fees. A score of 10 represents the most affordable, and 1 represents the most expensive.</li>
+            <li><strong>Placement & Package:</strong> Score based on average starting package and employment rates.</li>
+            <li><strong>Campus Life:</strong> Student life, campus infrastructure, clubs, and overall satisfaction.</li>
+          </ul>
+          </p>
+        </div>
+
+        <div class="card info-card">
+          <h3><i class="fa-solid fa-chart-line"></i> ROI Formula & Methodology</h3>
+          <p>We calculate statistical Return on Investment (ROI) using the formula:
+            $$\text{ROI Score} = \min\left(10, \frac{\text{Average Starting Salary}}{\text{Annual Fees} \times 1.5} \times 10\right)$$
+            This score balances tuition fees against earning potential to evaluate financial efficiency. The database stores actual statistics so students see real numerical placement packages, but maps them to normalized metrics for objective geometric comparison.
+          </p>
+        </div>
+      </section>
+      </div>
+
+      <!-- AI Smart College Finder Tab Panel -->
+      <div id="aiFinderTabContent" class="tab-content">
+        <div class="card ai-card">
+          <div class="card-header">
+            <h2><i class="fa-solid fa-robot gradient-text animate-pulse"></i> AI Online MBA Advisor</h2>
+            <div class="badge success-badge"><i class="fa-solid fa-bolt"></i> High Conversion Engine</div>
+          </div>
+          <p class="section-help">Provide your current profile parameters to discover how a flexible, highly-affordable Online MBA matches your salary growth projections and delivers massive savings over regular offline campuses.</p>
+          
+          <form id="aiFinderForm" class="ai-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="aiDesignation">Current Job Title / Designation</label>
+                <select id="aiDesignation" required>
+                  <option value="" disabled selected>Select your job level...</option>
+                  <option value="entry">Junior Associate / Executive / Clerical (1-3L Salary)</option>
+                  <option value="tech">Software Engineer / Tech Analyst / IT Administrator</option>
+                  <option value="sales">Sales Executive / Business Development Representative</option>
+                  <option value="admin">Operations / HR / Admin Professional</option>
+                  <option value="mid_mgmt">Project Lead / Assistant Manager / Mid-mgmt</option>
+                  <option value="self_employed">Entrepreneur / Business Owner / Consultant</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="aiExperience">Work Experience (in Years)</label>
+                <input type="number" id="aiExperience" min="0" max="40" placeholder="e.g. 3" required>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="aiCurrentPkg">Current Annual Salary (INR ₹)</label>
+                <div class="input-wrapper">
+                  <span class="input-addon">₹</span>
+                  <input type="number" id="aiCurrentPkg" min="0" placeholder="e.g. 450000" required>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="aiTargetBudget">Preferred Course Budget (Max ₹ Total Fee)</label>
+                <select id="aiTargetBudget">
+                  <option value="any">No Limit (Prioritize Brand value & Placement package)</option>
+                  <option value="low">Under ₹ 1,00,000 (Highest Affordability - e.g. MITSDE)</option>
+                  <option value="mid">Under ₹ 1,50,000 (Medium Budget - e.g. SMU)</option>
+                  <option value="high">Under ₹ 2,20,000 (Standard Budget - e.g. NMIMS/Amity/DY Patil)</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-full" style="margin-top: 15px;">
+              <i class="fa-solid fa-brain"></i> Generate Personalized Recommendation
+            </button>
+          </form>
+
+          <!-- Recommendation Result Card -->
+          <div id="aiResultContainer" class="ai-result-card" style="display: none;">
+            <div class="ai-result-header">
+              <i class="fa-solid fa-sparkles result-sparkle"></i>
+              <h3>Matched Recommendation for You</h3>
+            </div>
+            
+            <div class="ai-match-layout">
+              <div class="ai-match-primary">
+                <h4 id="matchCollegeName">NMIMS (Narsee Monjee) Online</h4>
+                <div class="ai-metrics-row">
+                  <div class="ai-metric-item">
+                    <span>Est. Placement Package</span>
+                    <strong id="matchPackage">₹14,00,000</strong>
+                  </div>
+                  <div class="ai-metric-item">
+                    <span>Total Program Fee</span>
+                    <strong id="matchFee">₹2,00,000</strong>
+                  </div>
+                  <div class="ai-metric-item">
+                    <span>Degree Validity</span>
+                    <strong id="matchAccreditation">UGC & DEB Approved (100% Equivalent to Regular)</strong>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="ai-match-rationale">
+                <h5><i class="fa-solid fa-lightbulb"></i> Strategic Benefits for Your Career:</h5>
+                <p id="matchExplanation">Loading recommendation rationale based on your experience and salary profile...</p>
+                <div class="savings-highlight-badge" id="matchSavings">₹25.5 Lakhs Saved compared to offline!</div>
+              </div>
+            </div>
+
+            <div class="ai-result-actions" style="margin-top: 20px; display: flex; justify-content: flex-end;">
+              <button class="btn btn-primary" id="btnCompareMatch">
+                <i class="fa-solid fa-chart-pie"></i> Compare program on main dashboard
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Add/Edit College Modal -->
+  <div class="modal-backdrop" id="collegeModal">
+    <div class="modal card">
+      <div class="modal-header">
+        <h2 id="modalTitle"><i class="fa-solid fa-plus-circle"></i> Add New College</h2>
+        <button class="btn-close" id="closeModalBtn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="collegeForm" class="modal-body">
+        <input type="hidden" id="collegeId" name="id">
+        
+        <div class="form-group">
+          <label for="colName">College Name</label>
+          <input type="text" id="colName" name="name" required placeholder="e.g. Imperial Tech University">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="colAcademics">Academics Rating (1 - 10)</label>
+            <input type="number" id="colAcademics" name="academics" required min="1" max="10" step="0.1" placeholder="9.0">
+          </div>
+          <div class="form-group">
+            <label for="colCampusLife">Campus Life Rating (1 - 10)</label>
+            <input type="number" id="colCampusLife" name="campus_life" required min="1" max="10" step="0.1" placeholder="8.5">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="colFees">Annual Fees (₹ INR)</label>
+            <input type="number" id="colFees" name="fees" required min="0" placeholder="189400">
+          </div>
+          <div class="form-group">
+            <label for="colAvgPackage">Avg Starting Package (₹ INR / Yr)</label>
+            <input type="number" id="colAvgPackage" name="average_package" required min="0" placeholder="950000">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="colPlacement">Placement Rate (%)</label>
+            <input type="number" id="colPlacement" name="placement_rate" required min="0" max="100" step="0.5" placeholder="90.5">
+          </div>
+          <div class="form-group">
+            <label for="colRoi">ROI Rating (1 - 10)</label>
+            <input type="number" id="colRoi" name="roi" required min="1" max="10" step="0.1" placeholder="8.0">
+            <small class="helper-text">Calculated ROI or manual override score</small>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="colAccreditations">Accreditations & Approvals</label>
+          <input type="text" id="colAccreditations" name="accreditations" placeholder="e.g. UGC & DEB Approved, NAAC A++">
+        </div>
+
+        <div class="form-group">
+          <label for="colKeyPlacements">Key Placements & Services</label>
+          <input type="text" id="colKeyPlacements" name="key_placements" placeholder="e.g. 100% Placement assistance, alumni community">
+        </div>
+
+        <div class="form-group">
+          <label for="colSpecialFeatures">Special LMS & Features</label>
+          <input type="text" id="colSpecialFeatures" name="special_features" placeholder="e.g. Gen AI Integration, 15+ Specializations">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="btnCancelModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitModal">Save College</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Login Modal -->
+  <div class="modal-backdrop" id="loginModal">
+    <div class="modal card" style="max-width: 400px;">
+      <div class="modal-header">
+        <h2><i class="fa-solid fa-user-lock"></i> Admin Authentication</h2>
+        <button class="btn-close" id="closeLoginModalBtn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="loginForm" class="modal-body">
+        <div class="form-group">
+          <label for="loginUsername">Admin Username (ID)</label>
+          <input type="text" id="loginUsername" name="username" required placeholder="e.g. admin">
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" name="password" required placeholder="••••••••">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="btnCancelLoginModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitLogin">Sign In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Notification Toast -->
+  <div class="toast" id="toast">College saved successfully!</div>
+
+  <!-- MathJax for rendering LaTeX math formulas -->
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <!-- Custom Javascript -->
+  <script src="app.js"></script>
+</body>
+</html>
